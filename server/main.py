@@ -6,8 +6,10 @@ from sqlalchemy import text
 
 from server.auth import current_machine, hash_key, require_admin
 from server.db import engine
+from server.scans import router
 
 app = FastAPI(title="IntegrityX")
+app.include_router(router)
 
 
 class MachineIn(BaseModel):
