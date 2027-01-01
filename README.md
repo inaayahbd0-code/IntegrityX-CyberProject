@@ -1,4 +1,5 @@
 # IntegrityX
+![Tests](https://github.com/inaayahbd0-code/IntegrityX-CyberProject/actions/workflows/tests.yml/badge.svg)
 
 A backend service for file integrity monitoring. Machines submit SHA-256 hashes of their files, and the API reports what differs from an admin-approved baseline.
 
