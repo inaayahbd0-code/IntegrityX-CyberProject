@@ -1,43 +1,63 @@
-# 🛡️ IntegrityX: File Integrity Checker
+# IntegrityX
 
-IntegrityX detects unauthorized changes to files. It records a SHA-256 hash of every file in a folder, stores the baselines in SQLite, and flags files that are **MODIFIED**, **DELETED** or **NEW** on later scans. A Streamlit dashboard shows the results in real time.
+A backend service for file integrity monitoring. Machines submit SHA-256 hashes of their files, and the API reports what differs from an admin-approved baseline.
 
-**Live demo:** https://integrityx-inaaya.streamlit.app/
+**Live API docs:** https://integrityx-cyberproject.onrender.com/docs
+
+The service runs on a free tier, so the first request after 15 minutes of inactivity can take about a minute.
 
 ## Features
-- Recursive scanning of files and nested folders
-- SHA-256 hashing in chunks, so large files don't fill memory
-- SQLite baseline store with status tracking (`NEW`, `MATCH`, `MODIFIED`, `DELETED`)
-- Streamlit dashboard: metrics, alert banner, searchable and filterable logs, auto-refresh every 10 s
-- Built-in demo: create a baseline, tamper with a file, re-scan and watch the alert appear
-- Desktop notifications when run locally (optional, via `plyer`)
+- Per-machine API keys, stored only as SHA-256 hashes
+- Separate admin token for registering machines and approving scans
+- Detects `NEW`, `MODIFIED`, `DELETED` and `UNREADABLE` files
+- Idempotent scan submission: retrying with the same `scan_key` returns the saved result
+- Row locking so scans from one machine are processed one at a time
+- Only the latest scan can be approved
+
+## Tech stack
+Python, FastAPI, PostgreSQL (Neon), SQLAlchemy, Pydantic, Render
 
 ## How it works
-1. `scanner.py` walks the target and hashes each file with `hashlib.sha256`.
-2. Hashes are compared with the baseline stored in `hashdatabase.db`.
-3. Each file gets a status and the database is updated.
-4. `app.py` reads the database and renders the dashboard.
+1. An admin registers a machine and receives its API key.
+2. The machine's first scan becomes the baseline.
+3. Later scans are compared with the baseline.
+4. An admin approves expected changes, which updates the baseline.
+
+## API
+
+| Endpoint | Auth header | Purpose |
+|---|---|---|
+| `GET /health` | none | Check the app and database |
+| `POST /machines` | `X-Admin-Token` | Register a machine |
+| `GET /me` | `X-API-Key` | Check a machine key |
+| `POST /scans` | `X-API-Key` | Submit a scan and get changes |
+| `POST /scans/{scan_id}/approve` | `X-Admin-Token` | Approve the latest scan |
+
+Example body for `POST /scans`:
+
+```json
+{
+  "scan_key": "11111111-1111-1111-1111-111111111111",
+  "files": {"config.ini": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  "unreadable": []
+}
+```
 
 ## Run locally
 ```bash
-git clone https://github.com/inaayahbd0-code/IntegrityX.git
-cd IntegrityX
+git clone -b backend-v2 https://github.com/inaayahbd0-code/IntegrityX-CyberProject.git
+cd IntegrityX-CyberProject
 pip install -r requirements.txt
-streamlit run app.py
 ```
 
-Or use the scanner from the command line:
+Create the tables by running `schema.sql` on an empty PostgreSQL database. Then add a `.env` file:
+
+```
+Set the DATABASE_URL and ADMIN_TOKEN environment variables, for example in a .env file.
+```
+
+`server/db.py` loads this file. Start the server:
+
 ```bash
-python scanner.py /path/to/folder
-```
-Run it again later to see which files changed.
-
-## Tech stack
-Python, SQLite3, Streamlit, hashlib (SHA-256), pandas
-
-## Project structure
-```
-scanner.py        # hashing, comparison and SQLite storage
-app.py            # Streamlit dashboard
-requirements.txt
+uvicorn server.main:app --reload
 ```
