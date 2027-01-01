@@ -13,6 +13,7 @@ The service runs on a free tier, so the first request after 15 minutes of inacti
 - Idempotent scan submission: retrying with the same `scan_key` returns the saved result
 - Row locking so scans from one machine are processed one at a time
 - Only the latest scan can be approved
+- Command-line agent that scans a folder and reports changes
 
 ## Tech stack
 Python, FastAPI, PostgreSQL (Neon), SQLAlchemy, Pydantic, Render
@@ -41,6 +42,15 @@ Example body for `POST /scans`:
   "files": {"config.ini": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
   "unreadable": []
 }
+```
+## Run the agent
+`agent.py` hashes every file in a folder and sends the result to the API. It needs no extra packages.
+
+Register a machine through the API first (use the admin token), then set its key.
+
+```powershell
+$env:INTEGRITYX_API_KEY = "your-machine-key"
+python agent.py C:\path\to\folder
 ```
 
 ## Run locally
