@@ -53,6 +53,11 @@ Register a machine through the API first (use the admin token), then set its key
 $env:INTEGRITYX_API_KEY = "your-machine-key"
 python agent.py C:\path\to\folder
 ```
+## Run with Docker
+```bash
+docker compose up --build
+```
+Open http://localhost:8000/docs and use `local-dev-token` as the admin token. This token is for local use only.
 
 ## Run locally
 ```bash
