@@ -45,7 +45,7 @@ Example body for `POST /scans`:
 
 ## Run locally
 ```bash
-git clone -b backend-v2 https://github.com/inaayahbd0-code/IntegrityX-CyberProject.git
+git clone https://github.com/inaayahbd0-code/IntegrityX-CyberProject.git
 cd IntegrityX-CyberProject
 pip install -r requirements.txt
 ```
